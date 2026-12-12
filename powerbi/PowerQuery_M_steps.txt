@@ -1,0 +1,33 @@
+خطوات Power Query (M) — استيراد الجداول المنظّفة إلى Power BI
+================================================================
+
+الطريقة الأسرع: Home > Get Data > Text/CSV، واستورد كل ملف CSV من مجلد PowerBI
+(DimCountry, DimSeason, DimSite, FactPilgrims, FactAccommodation,
+ FactServices, FactSiteVisits)، ثم اضغط Load.
+
+إذا أردت إعادة خطوات التنظيف داخل Power Query على البيانات الخام،
+استخدم هذا النمط لكل عمود فئوي (مثال: gender في جدول Pilgrims):
+
+let
+    Source = Excel.Workbook(File.Contents("Hajj_Umrah_Students.xlsx"), null, true),
+    Pilgrims = Source{[Item="Pilgrims", Kind="Sheet"]}[Data],
+    Headers = Table.PromoteHeaders(Pilgrims, [PromoteAllScalars=true]),
+    Trimmed = Table.TransformColumns(Headers, {
+        {"gender", each if _ = null then null else Text.Trim(_), type text},
+        {"arrival_mode", each if _ = null then null else Text.Trim(_), type text}
+    }),
+    Unified = Table.TransformColumns(Trimmed, {
+        {"gender", each if _ = null then null
+            else if Text.Lower(_) = "male" then "Male" else "Female", type text},
+        {"arrival_mode", each if _ = null then null
+            else Text.Proper(Text.Lower(_)), type text}
+    }),
+    Deduped = Table.Distinct(Unified)
+in
+    Deduped
+
+ملاحظات:
+- Table.Distinct يحذف الصفوف المكررة بالكامل (نفس قاعدة التنظيف في المشروع).
+- القيم المفقودة تبقى فارغة (null) ولا تُستبدل بقيم مختلقة.
+- تأكد من أنواع الأعمدة: المعرفات والسنة ومدة الإقامة أرقام صحيحة،
+  والعمر والتقييم وزمن الانتظار أرقام عشرية.

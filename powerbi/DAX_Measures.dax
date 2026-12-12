@@ -1,0 +1,88 @@
+// ============================================================
+// مقاييس DAX — لوحة بيانات الحج والعمرة
+// انسخ كل مقياس في Power BI Desktop: Modeling > New Measure
+// ============================================================
+
+Total Pilgrims = DISTINCTCOUNT ( FactPilgrims[PilgrimID] )
+
+Hajj Pilgrims =
+CALCULATE ( [Total Pilgrims], DimSeason[PilgrimageType] = "Hajj" )
+
+Umrah Pilgrims =
+CALCULATE ( [Total Pilgrims], DimSeason[PilgrimageType] = "Umrah" )
+
+Hajj Share % = DIVIDE ( [Hajj Pilgrims], [Total Pilgrims] )
+
+Umrah Share % = DIVIDE ( [Umrah Pilgrims], [Total Pilgrims] )
+
+Avg Age = AVERAGE ( FactPilgrims[Age] )
+
+Median Age = MEDIAN ( FactPilgrims[Age] )
+
+Pilgrims 60+ =
+CALCULATE ( [Total Pilgrims], FactPilgrims[Age] >= 60 )
+
+Pilgrims 60+ Share % = DIVIDE ( [Pilgrims 60+], [Total Pilgrims] )
+
+Avg Stay Days = AVERAGE ( FactPilgrims[StayDays] )
+
+Avg Stay Hajj =
+CALCULATE ( [Avg Stay Days], DimSeason[PilgrimageType] = "Hajj" )
+
+Avg Stay Umrah =
+CALCULATE ( [Avg Stay Days], DimSeason[PilgrimageType] = "Umrah" )
+
+Total Bookings = COUNTROWS ( FactAccommodation )
+
+Avg Nights = AVERAGE ( FactAccommodation[Nights] )
+
+Hotel Share % =
+DIVIDE (
+    CALCULATE ( [Total Bookings], FactAccommodation[AccommodationType] = "Hotel" ),
+    CALCULATE ( [Total Bookings], NOT ISBLANK ( FactAccommodation[AccommodationType] ) )
+)
+
+Service Records = COUNTROWS ( FactServices )
+
+Avg Rating = AVERAGE ( FactServices[Rating] )
+
+Rating Coverage % =
+DIVIDE ( COUNT ( FactServices[Rating] ), [Service Records] )
+
+Low Ratings (1-2) Share % =
+DIVIDE (
+    CALCULATE ( [Service Records], FactServices[Rating] <= 2 ),
+    COUNT ( FactServices[Rating] )
+)
+
+High Ratings (4-5) Share % =
+DIVIDE (
+    CALCULATE ( [Service Records], FactServices[Rating] >= 4 ),
+    COUNT ( FactServices[Rating] )
+)
+
+Pilgrims With Service = DISTINCTCOUNT ( FactServices[PilgrimID] )
+
+Service Coverage % = DIVIDE ( [Pilgrims With Service], [Total Pilgrims] )
+
+Total Site Visits = COUNTROWS ( FactSiteVisits )
+
+Avg Waiting Minutes = AVERAGE ( FactSiteVisits[WaitingMinutes] )
+
+Median Waiting Minutes = MEDIAN ( FactSiteVisits[WaitingMinutes] )
+
+Visits Over 3h =
+CALCULATE ( [Total Site Visits], FactSiteVisits[WaitingMinutes] > 180 )
+
+Visits Over 3h Share % =
+DIVIDE ( [Visits Over 3h], COUNT ( FactSiteVisits[WaitingMinutes] ) )
+
+Visits Per Pilgrim = DIVIDE ( [Total Site Visits], [Total Pilgrims] )
+
+Pilgrims YoY % =
+VAR CurrentYear = MAX ( DimSeason[Year] )
+VAR CurrentPilgrims = [Total Pilgrims]
+VAR PrevPilgrims =
+    CALCULATE ( [Total Pilgrims], DimSeason[Year] = CurrentYear - 1 )
+RETURN
+    DIVIDE ( CurrentPilgrims - PrevPilgrims, PrevPilgrims )
